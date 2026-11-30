@@ -3,10 +3,13 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .filters import JugadorFilter, PartidoFilter
 from .models import Equipo, Jugador, Partido
+from .permissions import EsPropietarioOReadOnly
 from .serializers import (
     EquipoSerializer,
     JugadorSerializer,
@@ -30,13 +33,53 @@ class ProtectDeleteMixin:
             )
 
 
+class YoView(APIView):
+    """
+    Endpoint para consultar los datos del usuario autenticado.
+    200 con token válido, 401 si falta o es inválido.
+    """
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        summary="Usuario actual autenticado",
+        description="Devuelve el id, uid, nombre y correo del usuario verificado.",
+        responses={
+            200: {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "uid": {"type": "string"},
+                    "nombre": {"type": "string"},
+                    "correo": {"type": "string"},
+                },
+            },
+            401: {"type": "object", "properties": {"detail": {"type": "string"}}},
+        },
+    )
+    def get(self, request):
+        user = request.user
+        return Response(
+            {
+                "id": user.id,
+                "uid": user.username,
+                "nombre": user.first_name or user.username,
+                "correo": user.email,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class EquipoViewSet(ProtectDeleteMixin, viewsets.ModelViewSet):
     queryset = Equipo.objects.all()
     serializer_class = EquipoSerializer
+    permission_classes = [EsPropietarioOReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["nombre", "ciudad"]
     ordering_fields = ["nombre", "ciudad"]
     ordering = ["nombre"]
+
+    def perform_create(self, serializer):
+        serializer.save(creado_por=self.request.user)
 
     @extend_schema(
         summary="Listar partidos de un equipo",
@@ -61,30 +104,40 @@ class JugadorViewSet(ProtectDeleteMixin, viewsets.ModelViewSet):
     """
     queryset = Jugador.objects.select_related("equipo").all()
     serializer_class = JugadorSerializer
+    permission_classes = [EsPropietarioOReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = JugadorFilter
     search_fields = ["nombre"]
     ordering_fields = ["numero", "nombre"]
     ordering = ["numero"]
 
+    def perform_create(self, serializer):
+        serializer.save(creado_por=self.request.user)
+
 
 class PartidoViewSet(ProtectDeleteMixin, viewsets.ModelViewSet):
     queryset = Partido.objects.select_related("local", "visitante").all()
     serializer_class = PartidoSerializer
+    permission_classes = [EsPropietarioOReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = PartidoFilter
     search_fields = ["estadio", "local__nombre", "visitante__nombre"]
     ordering_fields = ["fecha", "goles_local", "goles_visitante"]
     ordering = ["fecha"]
 
+    def perform_create(self, serializer):
+        serializer.save(creado_por=self.request.user)
+
     @extend_schema(
         summary="Registrar resultado de un partido",
         description="Recibe goles_local y goles_visitante, guarda el marcador y actualiza el estado a jugado.",
         request=RegistrarResultadoSerializer,
-        responses={200: PartidoSerializer, 400: dict},
+        responses={200: PartidoSerializer, 400: dict, 403: dict},
     )
     @action(detail=True, methods=["post"], url_path="registrar-resultado")
     def registrar_resultado(self, request, pk=None):
+        # self.get_object() evalúa check_object_permissions(request, obj)
+        # retornando 403 automáticamente si el usuario no es obj.creado_por
         partido = self.get_object()
 
         if partido.estado == "jugado" or partido.goles_local is not None or partido.goles_visitante is not None:

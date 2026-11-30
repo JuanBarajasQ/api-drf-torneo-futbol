@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -5,6 +6,14 @@ from django.db import models
 class Equipo(models.Model):
     nombre = models.CharField(max_length=120, unique=True, verbose_name="Nombre")
     ciudad = models.CharField(max_length=120, verbose_name="Ciudad")
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="equipos",
+        null=True,
+        blank=True,
+        verbose_name="Creado por",
+    )
 
     class Meta:
         verbose_name = "Equipo"
@@ -41,6 +50,14 @@ class Jugador(models.Model):
         on_delete=models.PROTECT,
         related_name="jugadores",
         verbose_name="Equipo",
+    )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="jugadores_creados",
+        null=True,
+        blank=True,
+        verbose_name="Creado por",
     )
 
     class Meta:
@@ -93,6 +110,14 @@ class Partido(models.Model):
         choices=ESTADO_CHOICES,
         default="programado",
         verbose_name="Estado",
+    )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="partidos_creados",
+        null=True,
+        blank=True,
+        verbose_name="Creado por",
     )
 
     class Meta:

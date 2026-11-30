@@ -6,10 +6,14 @@ Codespace (modo desarrollo, SQLite) y en Render (modo producción, Postgres).
 """
 import os
 from pathlib import Path
-
+from corsheaders.defaults import default_headers
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Cargar variables de entorno locales desde backend/.env si existe
+load_dotenv(BASE_DIR / ".env")
 
 # ----------------------------------------------------------------------
 # Entorno
@@ -23,8 +27,13 @@ SECRET_KEY = os.environ.get(
 )
 DEBUG = os.environ.get("DEBUG", "False" if EN_RENDER else "True") == "True"
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 CSRF_TRUSTED_ORIGINS = []
+
+# Hosts adicionales desde variable de entorno
+allowed_hosts_env = os.environ.get("ALLOWED_HOSTS")
+if allowed_hosts_env:
+    ALLOWED_HOSTS.extend([h.strip() for h in allowed_hosts_env.split(",") if h.strip()])
 
 # Render: el dominio público llega en RENDER_EXTERNAL_HOSTNAME
 render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
@@ -56,14 +65,16 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # Terceros
+    "corsheaders",
     "rest_framework",
     "django_filters",
     "drf_spectacular",
-    # Tus apps: agrégalas aquí
-    'torneo',
+    # Tus apps
+    "torneo",
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -135,14 +146,41 @@ STORAGES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ----------------------------------------------------------------------
+# Configuración CORS
+# Permite peticiones desde el frontend y autoriza explícitamente el header Authorization
+# ----------------------------------------------------------------------
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
+cors_origins_env = os.environ.get("CORS_ALLOWED_ORIGINS")
+if cors_origins_env:
+    CORS_ALLOWED_ORIGINS.extend([origin.strip() for origin in cors_origins_env.split(",") if origin.strip()])
+
+# Permitir orígenes en desarrollo local si no se especifica lo contrario
+CORS_ALLOW_ALL_ORIGINS = os.environ.get("CORS_ALLOW_ALL_ORIGINS", "False" if EN_RENDER else "True") == "True"
+
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    "authorization",
+]
+
+# ----------------------------------------------------------------------
 # Django REST Framework
-# Completa este diccionario con lo que pide el contrato (paginación,
-# filtros por defecto...). El esquema ya está configurado para Swagger.
 # ----------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "torneo.authentication.FirebaseAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "torneo.permissions.EsPropietarioOReadOnly",
+    ],
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",

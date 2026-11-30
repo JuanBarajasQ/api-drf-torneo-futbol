@@ -7,18 +7,38 @@ class EquipoSerializer(serializers.ModelSerializer):
         source="jugadores.count",
         read_only=True,
     )
+    creado_por = serializers.ReadOnlyField(source="creado_por.email")
+    creado_por_id = serializers.ReadOnlyField(source="creado_por.id")
 
     class Meta:
         model = Equipo
-        fields = ["id", "nombre", "ciudad", "total_jugadores"]
+        fields = [
+            "id",
+            "nombre",
+            "ciudad",
+            "total_jugadores",
+            "creado_por",
+            "creado_por_id",
+        ]
 
 
 class JugadorSerializer(serializers.ModelSerializer):
     equipo_nombre = serializers.ReadOnlyField(source="equipo.nombre")
+    creado_por = serializers.ReadOnlyField(source="creado_por.email")
+    creado_por_id = serializers.ReadOnlyField(source="creado_por.id")
 
     class Meta:
         model = Jugador
-        fields = ["id", "nombre", "numero", "posicion", "equipo", "equipo_nombre"]
+        fields = [
+            "id",
+            "nombre",
+            "numero",
+            "posicion",
+            "equipo",
+            "equipo_nombre",
+            "creado_por",
+            "creado_por_id",
+        ]
         validators = []  # Para que la validación unique_together se maneje en validate() y se asocie a 'numero'
 
     def validate_numero(self, value):
@@ -47,6 +67,8 @@ class PartidoSerializer(serializers.ModelSerializer):
     goles_local = serializers.IntegerField(read_only=True)
     goles_visitante = serializers.IntegerField(read_only=True)
     estado = serializers.CharField(read_only=True)
+    creado_por = serializers.ReadOnlyField(source="creado_por.email")
+    creado_por_id = serializers.ReadOnlyField(source="creado_por.id")
 
     class Meta:
         model = Partido
@@ -61,6 +83,8 @@ class PartidoSerializer(serializers.ModelSerializer):
             "goles_local",
             "goles_visitante",
             "estado",
+            "creado_por",
+            "creado_por_id",
         ]
 
     def validate(self, attrs):
