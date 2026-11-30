@@ -62,4 +62,4 @@ def verificar_token(id_token):
     if not app:
         raise ValueError("Firebase no está configurado en el servidor (faltan credenciales en variables de entorno).")
 
-    return auth.verify_id_token(id_token, check_revoked=True)
+    return auth.verify_id_token(id_token, check_revoked=True, clock_skew_seconds=10)

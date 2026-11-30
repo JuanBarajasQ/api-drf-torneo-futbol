@@ -5,6 +5,18 @@ __pycache__/
 db.sqlite3
 staticfiles/
 .env
+.env.local
+.env.*.local
+*.local
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
 .DS_Store
 .vscode/
 .idea/
