@@ -19,13 +19,7 @@ import EstadoCarga from '../components/EstadoCarga';
 import EstadoError from '../components/EstadoError';
 import EstadoVacio from '../components/EstadoVacio';
 import { esPropietarioRegistro, extraerErroresApi } from '../utils/apiErrores';
-
-const ETIQUETA_POSICION = {
-  portero: 'Portero',
-  defensa: 'Defensa',
-  medio: 'Medio',
-  delantero: 'Delantero',
-};
+import { ETIQUETA_POSICION } from '../utils/torneoHelpers';
 
 const cargarTodosJugadoresEquipo = async (equipoId) => {
   const acumulado = [];
