@@ -11,7 +11,8 @@ export const Login = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const destino = location.state?.from?.pathname || '/';
+  const from = location.state?.from;
+  const destino = from ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/';
 
   useEffect(() => {
     if (estaAutenticado && !cargandoAuth) {
