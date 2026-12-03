@@ -11,6 +11,7 @@ services:
     name: api-drf
     runtime: python
     plan: free
+    rootDir: backend
     buildCommand: "bash build.sh"
     startCommand: "python -m gunicorn config.wsgi:application"
     envVars:

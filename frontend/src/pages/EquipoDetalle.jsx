@@ -8,6 +8,7 @@ import {
   Plus,
   Shield,
   Trash2,
+  Trophy,
   User,
   Users,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import ConfirmacionEliminar from '../components/ConfirmacionEliminar';
 import EstadoCarga from '../components/EstadoCarga';
 import EstadoError from '../components/EstadoError';
 import EstadoVacio from '../components/EstadoVacio';
+import ModalResultado from '../components/ModalResultado';
 import { esPropietarioRegistro, extraerErroresApi } from '../utils/apiErrores';
 import { ETIQUETA_POSICION } from '../utils/torneoHelpers';
 
@@ -61,6 +63,7 @@ export const EquipoDetalle = () => {
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState(null);
+  const [partidoResultado, setPartidoResultado] = useState(null);
 
   const cargarDetalle = useCallback(async () => {
     setCargando(true);
@@ -326,6 +329,11 @@ export const EquipoDetalle = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {partidos.map((partido) => {
                   const jugado = partido.estado === 'jugado';
+                  const puedeRegistrarResultado = Boolean(
+                    !jugado &&
+                      usuarioBackend &&
+                      esPropietarioRegistro(partido, usuarioBackend)
+                  );
                   return (
                     <div
                       key={partido.id}
@@ -377,17 +385,37 @@ export const EquipoDetalle = () => {
                             padding: '0.3rem 0.7rem',
                             border: '1px solid var(--border-subtle)',
                             borderRadius: '6px',
-                            backgroundColor: 'var(--bg-canvas)',
+                            backgroundColor: jugado ? '#F0FDF4' : 'var(--bg-canvas)',
+                            color: jugado ? 'var(--accent-pitch)' : 'var(--text-muted)',
                             fontWeight: 700,
                             fontSize: '1.05rem',
                           }}
                         >
-                          {partido.goles_local ?? '—'} - {partido.goles_visitante ?? '—'}
+                          {jugado
+                            ? `${partido.goles_local ?? 0} - ${partido.goles_visitante ?? 0}`
+                            : 'vs'}
                         </span>
                         <span style={{ fontWeight: 600, textAlign: 'left', flex: 1 }}>
                           {partido.visitante_nombre || `Equipo #${partido.visitante}`}
                         </span>
                       </div>
+
+                      {puedeRegistrarResultado && (
+                        <div>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                            onClick={() => {
+                              setErrorPermiso(null);
+                              setPartidoResultado(partido);
+                            }}
+                          >
+                            <Trophy size={14} />
+                            Registrar resultado
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -396,6 +424,22 @@ export const EquipoDetalle = () => {
           </section>
         </div>
       )}
+
+      <ModalResultado
+        partido={partidoResultado}
+        onCerrar={() => setPartidoResultado(null)}
+        onGuardado={(partidoActualizado) => {
+          setPartidoResultado(null);
+          if (partidoActualizado?.id) {
+            setPartidos((prev) =>
+              prev.map((item) => (item.id === partidoActualizado.id ? partidoActualizado : item))
+            );
+          } else {
+            cargarDetalle();
+          }
+        }}
+        onErrorPermiso={(mensaje) => setErrorPermiso(mensaje)}
+      />
 
       <ConfirmacionEliminar
         abierto={confirmarEliminar}

@@ -36,7 +36,6 @@ class FirebaseAuthentication(authentication.BaseAuthentication):
             decoded_token = verificar_token(token)
         except Exception as exc:
             logger.warning("Fallo en verificación de Firebase ID Token: %s", exc)
-            print("Error Firebase:", repr(e))
             raise exceptions.AuthenticationFailed("Token de autenticación inválido, expirado o revocado.")
 
         uid = decoded_token.get("uid")

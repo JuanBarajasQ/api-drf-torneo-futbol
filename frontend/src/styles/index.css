@@ -316,6 +316,24 @@ button, input, select, textarea {
 .modal-dialog {
   width: 100%;
   max-width: 440px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.modal-dialog--form {
+  max-width: 540px;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
